@@ -16,11 +16,12 @@ from gi.repository import Gdk, GLib, Gtk
 
 CSS = b"""
 window {
-    background-color: #12151e;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 24px;
+    background-color: transparent;
 }
 .osd-box {
+    background-color: rgba(15, 18, 28, 0.94);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    border-radius: 26px;
     padding: 22px 20px;
 }
 .osd-pct {

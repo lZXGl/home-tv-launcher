@@ -6,6 +6,7 @@ live server stats, and clean TV <-> GNOME session switching.
 """
 
 import glob
+import hashlib
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import subprocess
 import threading
 import time
 import urllib.parse
+import urllib.request
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -377,36 +379,89 @@ def list_media_files(req_path: str | None) -> dict:
     }
 
 
-def parse_m3u_playlists() -> dict:
+_iptv_mem_cache = {"key": None, "channels": []}
+
+
+def _fetch_m3u_lines(pl: str) -> list[str]:
+    if pl.startswith("http://") or pl.startswith("https://"):
+        PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(pl.encode("utf-8")).hexdigest()[:12]
+        cache_file = PROFILES_DIR / f"iptv-{digest}.m3u"
+        stale = (not cache_file.is_file()) or (time.time() - cache_file.stat().st_mtime > 43200)
+        if stale:
+            req = urllib.request.Request(pl, headers={"User-Agent": "HOME-TV-Launcher/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read()
+            cache_file.write_bytes(raw)
+        with open(cache_file, "r", encoding="utf-8", errors="ignore") as f:
+            return [ln.strip() for ln in f if ln.strip()]
+
+    pl_path = os.path.expanduser(pl)
+    if not os.path.isfile(pl_path):
+        return []
+    with open(pl_path, "r", encoding="utf-8", errors="ignore") as f:
+        return [ln.strip() for ln in f if ln.strip()]
+
+
+def parse_m3u_playlists(req_group: str | None = None) -> dict:
     cfg = load_config()
-    playlists = cfg.get("iptv_playlists", [])
-    channels = []
-    for pl in playlists:
-        if not isinstance(pl, str):
-            continue
-        pl_path = os.path.expanduser(pl)
-        if not os.path.isfile(pl_path):
-            continue
-        try:
-            with open(pl_path, "r", encoding="utf-8", errors="ignore") as f:
-                lines = [ln.strip() for ln in f if ln.strip()]
-            meta_name = None
-            meta_group = "General"
-            for ln in lines:
-                if ln.startswith("#EXTINF"):
-                    m_grp = re.search(r'group-title="([^"]*)"', ln)
-                    meta_group = m_grp.group(1) if m_grp and m_grp.group(1) else "General"
-                    meta_name = ln.split(",", 1)[1].strip() if "," in ln else "Channel"
-                elif not ln.startswith("#") and meta_name:
-                    channels.append({
-                        "name": meta_name,
-                        "group": meta_group,
-                        "url": ln,
-                    })
-                    meta_name = None
-        except Exception:
-            continue
-    return {"channels": channels[:300], "playlists": playlists}
+    playlists = [p for p in cfg.get("iptv_playlists", []) if isinstance(p, str)]
+    cache_key = tuple(playlists)
+    if _iptv_mem_cache["key"] == cache_key and _iptv_mem_cache["channels"]:
+        channels = _iptv_mem_cache["channels"]
+    else:
+        channels = []
+        for pl in playlists:
+            try:
+                lines = _fetch_m3u_lines(pl)
+                meta_name = None
+                meta_group = "General"
+                for ln in lines:
+                    if ln.startswith("#EXTINF"):
+                        m_grp = re.search(r'group-title="([^"]*)"', ln)
+                        raw_grp = m_grp.group(1).strip() if m_grp and m_grp.group(1) else "General"
+                        meta_group = raw_grp.split(";")[0].strip() or "General"
+                        meta_name = ln.split(",", 1)[1].strip() if "," in ln else "Channel"
+                    elif not ln.startswith("#") and meta_name:
+                        channels.append({
+                            "name": meta_name,
+                            "group": meta_group,
+                            "url": ln,
+                        })
+                        meta_name = None
+            except Exception:
+                continue
+        _iptv_mem_cache["key"] = cache_key
+        _iptv_mem_cache["channels"] = channels
+
+    if req_group:
+        matched = [c for c in channels if c["group"] == req_group]
+        return {
+            "mode": "channels",
+            "group": req_group,
+            "channels": matched[:400],
+            "total": len(matched),
+            "playlists": playlists,
+        }
+
+    if len(channels) > 100:
+        counts: dict[str, int] = {}
+        for c in channels:
+            g = c["group"]
+            counts[g] = counts.get(g, 0) + 1
+        groups = [
+            {"name": g, "count": cnt}
+            for g, cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))
+        ]
+        return {
+            "mode": "groups",
+            "groups": groups,
+            "channels": [],
+            "total": len(channels),
+            "playlists": playlists,
+        }
+
+    return {"mode": "channels", "group": None, "channels": channels, "total": len(channels), "playlists": playlists}
 
 
 def run_action(action: str) -> dict:
@@ -511,7 +566,9 @@ class TVLauncherHandler(SimpleHTTPRequestHandler):
             return self._send_json(list_media_files(req_path))
 
         if parsed.path == "/api/iptv":
-            return self._send_json(parse_m3u_playlists())
+            qs = urllib.parse.parse_qs(parsed.query)
+            req_group = qs.get("group", [None])[0]
+            return self._send_json(parse_m3u_playlists(req_group))
 
         return super().do_GET()
 

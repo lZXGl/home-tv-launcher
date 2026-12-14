@@ -485,16 +485,35 @@
     }
   }
 
-  // IPTV Overlay
-  async function openIptvOverlay() {
+  // IPTV Overlay (supports Category -> Channel browsing for large playlists)
+  async function openIptvOverlay(group = null) {
     state.mode = 'iptv';
+    state.iptv.group = group;
     dom.overlayIptv.classList.remove('hidden');
+    const crumbs = dom.overlayIptv.querySelector('.breadcrumbs');
+    if (crumbs) crumbs.textContent = group ? `Live Streams / ${group}` : 'Live Streams';
     dom.iptvList.innerHTML = '<div class="empty-note">Loading channels…</div>';
 
     try {
-      const data = await apiGet('/api/iptv');
-      const channels = Array.isArray(data) ? data : (data.channels || []);
-      state.iptv.channels = channels;
+      const qs = group ? `?group=${encodeURIComponent(group)}` : '';
+      const data = await apiGet(`/api/iptv${qs}`);
+      if (data.mode === 'groups' && Array.isArray(data.groups)) {
+        state.iptv.view = 'groups';
+        state.iptv.channels = data.groups.map((g) => ({
+          name: g.name,
+          isGroup: true,
+          badge: `${g.count} channels`
+        }));
+      } else {
+        state.iptv.view = 'channels';
+        const channels = Array.isArray(data) ? data : (data.channels || []);
+        state.iptv.channels = channels.map((ch) => ({
+          name: ch.name || ch.title || 'Channel',
+          group: ch.group || ch.category || 'Live TV',
+          url: ch.url,
+          isGroup: false
+        }));
+      }
       state.iptv.index = 0;
       renderIptvList();
     } catch (err) {
@@ -507,24 +526,28 @@
     dom.iptvList.innerHTML = '';
     if (!state.iptv.channels.length) {
       dom.iptvList.innerHTML =
-        '<div class="empty-note">No IPTV channels configured yet.<br><br>Add your <code>.m3u</code> playlist file path to <code>iptv_playlists</code> in <code>~/tv-launcher/config.json</code>, then reopen this menu.</div>';
+        '<div class="empty-note">No IPTV channels configured yet.<br><br>Add your <code>.m3u</code> playlist URL or file path to <code>iptv_playlists</code> in <code>~/tv-launcher/config.json</code>, then reopen this menu.</div>';
       return;
     }
 
-    state.iptv.channels.forEach((ch, idx) => {
-      const name = ch.name || ch.title || `Channel ${idx + 1}`;
-      const group = ch.group || ch.category || 'Live TV';
+    state.iptv.channels.forEach((item, idx) => {
+      const icon = item.isGroup ? '📁' : '📺';
+      const badge = item.isGroup ? item.badge : item.group;
       const row = el(
         'div',
         'list-item',
-        `<div class="list-item-left"><span>📺</span><span class="list-item-name">${escapeHtml(name)}</span></div>
-         <span class="list-badge">${escapeHtml(group)}</span>`
+        `<div class="list-item-left"><span>${icon}</span><span class="list-item-name">${escapeHtml(item.name)}</span></div>
+         <span class="list-badge">${escapeHtml(badge)}</span>`
       );
       row.addEventListener('click', () => {
         state.iptv.index = idx;
         updateListFocus(dom.iptvList, state.iptv.index);
         pulsePress(row);
-        launchTarget(name, { id: 'mpv', target: ch.url });
+        if (item.isGroup) {
+          openIptvOverlay(item.name);
+        } else {
+          launchTarget(item.name, { id: 'mpv', target: item.url });
+        }
       });
       dom.iptvList.appendChild(row);
     });
@@ -670,9 +693,22 @@
         const rows = dom.iptvList.querySelectorAll('.list-item');
         const ch = state.iptv.channels[state.iptv.index];
         pulsePress(rows[state.iptv.index]);
-        launchTarget(ch.name || ch.title || 'Channel', { id: 'mpv', target: ch.url });
-      } else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack' || e.key === 'Home') {
+        if (ch.isGroup) {
+          openIptvOverlay(ch.name);
+        } else {
+          launchTarget(ch.name || ch.title || 'Channel', { id: 'mpv', target: ch.url });
+        }
+      } else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack') {
         SFX.back();
+        if (state.iptv.group) {
+          openIptvOverlay(null);
+        } else {
+          dom.overlayIptv.classList.add('hidden');
+          state.mode = 'home';
+        }
+      } else if (e.key === 'Home') {
+        SFX.back();
+        state.iptv.group = null;
         dom.overlayIptv.classList.add('hidden');
         state.mode = 'home';
       }

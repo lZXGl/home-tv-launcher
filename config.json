@@ -46,5 +46,7 @@
     "~/Downloads",
     "~"
   ],
-  "iptv_playlists": []
+  "iptv_playlists": [
+    "https://iptv-org.github.io/iptv/index.m3u"
+  ]
 }

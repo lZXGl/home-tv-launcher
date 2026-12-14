@@ -513,17 +513,28 @@ body {
 }
 
 .overlay-panel {
+  --panel-accent: #38bdf8;
   width: min(1320px, 100%);
   height: min(820px, 86vh);
   display: flex;
   flex-direction: column;
-  background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 26px;
-  padding: 32px 36px;
+  background:
+    radial-gradient(ellipse 60% 36% at 12% 0%, color-mix(in srgb, var(--panel-accent) 9%, transparent), transparent 70%),
+    #0d1018;
+  border: none;
+  border-radius: 28px;
+  padding: 36px 42px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 32px 84px rgba(0, 0, 0, 0.85);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 36px 96px rgba(0, 0, 0, 0.9);
+}
+
+#overlay-files .overlay-panel {
+  --panel-accent: #38bdf8;
+}
+
+#overlay-iptv .overlay-panel {
+  --panel-accent: #10b981;
 }
 
 .overlay-header {
@@ -532,13 +543,13 @@ body {
   justify-content: space-between;
   gap: 24px;
   padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   flex-shrink: 0;
 }
 
 .overlay-title {
   margin: 0;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -553,21 +564,21 @@ body {
 .overlay-hint {
   font-size: 16px;
   color: var(--muted);
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--elevated);
-  border: 1px solid var(--border);
+  padding: 0;
+  background: transparent;
+  border: none;
   white-space: nowrap;
 }
 
 .list-scroll {
   flex: 1;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 12px 12px;
-  margin: 0 -12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 16px;
+  padding: 20px 14px 24px;
+  margin: 0 -14px;
   scrollbar-width: none;
 }
 
@@ -576,38 +587,38 @@ body {
 }
 
 .list-item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px 22px;
-  border-radius: 16px;
-  background: var(--elevated);
-  border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  gap: 16px;
+  min-height: 78px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #151924;
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--text);
-  font-size: 20px;
-  font-weight: 500;
+  font-size: 19px;
+  font-weight: 600;
   outline: 3px solid transparent;
   outline-offset: 2px;
   will-change: transform;
   transition:
     transform 150ms var(--focus-ease),
-    border-color 140ms ease,
     background-color 140ms ease,
     box-shadow 150ms var(--focus-ease);
 }
 
 .list-item.is-focused {
-  transform: scale(1.018);
-  background: var(--focus-bg);
+  transform: scale(1.03);
+  background: #1d2232;
   outline: 3px solid #ffffff;
   outline-offset: 2px;
-  border-color: rgba(255, 255, 255, 0.8);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 14px 36px rgba(0, 0, 0, 0.72),
-    0 0 26px -6px rgba(124, 92, 255, 0.45);
+    0 16px 38px rgba(0, 0, 0, 0.75),
+    0 0 28px -6px var(--panel-accent, #38bdf8);
+  z-index: 2;
 }
 
 .list-item.pressed {
@@ -622,19 +633,59 @@ body {
   min-width: 0;
 }
 
+.list-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--panel-accent, #38bdf8) 14%, rgba(255, 255, 255, 0.04));
+  color: var(--panel-accent, #38bdf8);
+  transition: background-color 140ms ease;
+}
+
+.list-icon-badge svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.list-item.is-focused .list-icon-badge {
+  background: color-mix(in srgb, var(--panel-accent, #38bdf8) 24%, rgba(255, 255, 255, 0.08));
+}
+
 .list-item-name {
+  font-size: 19px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .list-badge {
-  font-size: 17px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 5px 11px;
+  border-radius: 999px;
   flex-shrink: 0;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item.is-focused .list-badge {
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .empty-note {
+  grid-column: 1 / -1;
   margin: 32px auto;
   max-width: 760px;
   text-align: center;

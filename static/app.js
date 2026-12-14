@@ -16,6 +16,7 @@
     youtube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><polygon points="10,9.5 16,12 10,14.5" fill="currentColor" stroke="none"/></svg>',
     music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><polygon points="11,10.5 14.5,12 11,13.5" fill="currentColor" stroke="none"/></svg>',
     files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+    film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 8h4M3 12h18M3 16h4M17 8h4M17 16h4"/></svg>',
     iptv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 18v3M8 3l4 3 4-3"/></svg>',
     firefox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     terminal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
@@ -443,11 +444,12 @@
     }
 
     state.files.entries.forEach((entry, idx) => {
-      const icon = entry.isDir ? '📁' : '🎬';
+      const isAudio = !entry.isDir && /\.(mp3|flac|aac|wav|ogg|m4a|opus|wma)$/i.test(entry.name);
+      const icon = entry.isDir ? ICONS.files : (isAudio ? ICONS.music : ICONS.film);
       const row = el(
         'div',
         'list-item',
-        `<div class="list-item-left"><span>${icon}</span><span class="list-item-name">${escapeHtml(entry.name)}</span></div>
+        `<div class="list-item-left"><span class="list-icon-badge">${icon}</span><span class="list-item-name">${escapeHtml(entry.name)}</span></div>
          <span class="list-badge">${escapeHtml(entry.isDir ? 'Folder' : String(entry.meta))}</span>`
       );
       row.addEventListener('click', () => {
@@ -553,12 +555,12 @@
     }
 
     state.iptv.channels.forEach((item, idx) => {
-      const icon = item.isGroup ? '📁' : '📺';
+      const icon = item.isGroup ? ICONS.files : ICONS.iptv;
       const badge = item.isGroup ? item.badge : item.group;
       const row = el(
         'div',
         'list-item',
-        `<div class="list-item-left"><span>${icon}</span><span class="list-item-name">${escapeHtml(item.name)}</span></div>
+        `<div class="list-item-left"><span class="list-icon-badge">${icon}</span><span class="list-item-name">${escapeHtml(item.name)}</span></div>
          <span class="list-badge">${escapeHtml(badge)}</span>`
       );
       row.addEventListener('click', () => {
@@ -599,6 +601,14 @@
   function closeKeyTester() {
     dom.overlayKeys.classList.add('hidden');
     state.mode = 'home';
+  }
+
+  function stepGridIndex(idx, len, key, cols = 2) {
+    if (key === 'ArrowRight') return Math.min(len - 1, idx + 1);
+    if (key === 'ArrowLeft') return Math.max(0, idx - 1);
+    if (key === 'ArrowDown') return idx + cols < len ? idx + cols : len - 1;
+    if (key === 'ArrowUp') return Math.max(0, idx - cols);
+    return idx;
   }
 
   // Global Keyboard / D-Pad Controller
@@ -717,13 +727,8 @@
 
     if (state.mode === 'files') {
       const len = state.files.entries.length;
-      if (e.key === 'ArrowDown' && len > 0) {
-        const next = Math.min(len - 1, state.files.index + 1);
-        if (next !== state.files.index) SFX.move();
-        state.files.index = next;
-        updateListFocus(dom.filesList, state.files.index);
-      } else if (e.key === 'ArrowUp' && len > 0) {
-        const next = Math.max(0, state.files.index - 1);
+      if (len > 0 && ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        const next = stepGridIndex(state.files.index, len, e.key);
         if (next !== state.files.index) SFX.move();
         state.files.index = next;
         updateListFocus(dom.filesList, state.files.index);
@@ -745,21 +750,14 @@
 
     if (state.mode === 'iptv') {
       const len = state.iptv.channels.length;
-      if (e.key === 'ArrowDown' && len > 0) {
-        const next = Math.min(len - 1, state.iptv.index + 1);
+      if (e.key === 'ArrowUp' && state.iptv.index < 2 && dom.iptvSearch) {
+        SFX.move();
+        dom.iptvSearch.focus();
+      } else if (len > 0 && ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        const next = stepGridIndex(state.iptv.index, len, e.key);
         if (next !== state.iptv.index) SFX.move();
         state.iptv.index = next;
         updateListFocus(dom.iptvList, state.iptv.index);
-      } else if (e.key === 'ArrowUp') {
-        if (state.iptv.index === 0 && dom.iptvSearch) {
-          SFX.move();
-          dom.iptvSearch.focus();
-        } else if (len > 0) {
-          const next = Math.max(0, state.iptv.index - 1);
-          if (next !== state.iptv.index) SFX.move();
-          state.iptv.index = next;
-          updateListFocus(dom.iptvList, state.iptv.index);
-        }
       } else if (e.key === 'Enter' && len > 0) {
         const rows = dom.iptvList.querySelectorAll('.list-item');
         const ch = state.iptv.channels[state.iptv.index];

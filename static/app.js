@@ -784,13 +784,36 @@
       return;
     }
 
-    // Home 2D spatial D-pad navigation
+    // Home 2D spatial D-pad navigation (matches nearest horizontal center on Up/Down)
+    const nearestColInRow = (targetRowIdx) => {
+      const targetRow = state.rows[targetRowIdx];
+      if (!targetRow || !targetRow.length) return 0;
+      if (targetRow.length === 1) return 0;
+      const cur = state.rows[state.rowIndex]?.[state.colIndex]?.el;
+      if (!cur) return Math.min(state.colIndex, targetRow.length - 1);
+      const curRect = cur.getBoundingClientRect();
+      const curCenterX = curRect.left + curRect.width / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      targetRow.forEach((item, idx) => {
+        const r = item.el.getBoundingClientRect();
+        const dist = Math.abs((r.left + r.width / 2) - curCenterX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+      return bestIdx;
+    };
+
     if (e.key === 'Home') {
       focusHomeTile(1, 0);
     } else if (e.key === 'ArrowUp') {
-      focusHomeTile(state.rowIndex - 1, state.colIndex);
+      const nextRow = Math.max(0, state.rowIndex - 1);
+      focusHomeTile(nextRow, nearestColInRow(nextRow));
     } else if (e.key === 'ArrowDown') {
-      focusHomeTile(state.rowIndex + 1, state.colIndex);
+      const nextRow = Math.min(state.rows.length - 1, state.rowIndex + 1);
+      focusHomeTile(nextRow, nearestColInRow(nextRow));
     } else if (e.key === 'ArrowLeft') {
       focusHomeTile(state.rowIndex, state.colIndex - 1);
     } else if (e.key === 'ArrowRight') {

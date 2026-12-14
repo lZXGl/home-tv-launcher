@@ -286,7 +286,9 @@
       card.type = 'button';
       card.dataset.accent = accent;
       card.style.setProperty('--tile-accent', accent);
-      const activate = () => launchTarget(app.name, { id: app.id });
+      const activate = app.id === 'iptv'
+        ? () => openIptvOverlay()
+        : () => launchTarget(app.name, { id: app.id });
       return { el: card, activate };
     });
 
@@ -298,13 +300,6 @@
         accent: '#38bdf8',
         icon: ICONS.files,
         activate: () => openFilesOverlay('')
-      },
-      {
-        name: 'IPTV Channels',
-        subtitle: 'Live M3U streams in MPV',
-        accent: '#10b981',
-        icon: ICONS.iptv,
-        activate: () => openIptvOverlay()
       },
       ...(cfg.shortcuts || []).map((sc) => ({
         name: sc.name,

@@ -22,6 +22,13 @@
       "subtitle": "Installed Desktop App",
       "accent": "#ff6b35",
       "icon": "music"
+    },
+    {
+      "id": "iptv",
+      "name": "IPTV",
+      "subtitle": "Live TV Channels",
+      "accent": "#10b981",
+      "icon": "iptv"
     }
   ],
   "shortcuts": [

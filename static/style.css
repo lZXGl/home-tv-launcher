@@ -256,9 +256,9 @@ body {
 /* Row 1: Media Hero Cards */
 .tile-media {
   flex: 1 1 0;
-  min-width: 360px;
+  min-width: 280px;
   min-height: 330px;
-  padding: 36px 38px;
+  padding: 36px 34px;
   border-radius: 26px;
 }
 

@@ -647,8 +647,8 @@ body {
 }
 
 .list-icon-badge svg {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
   display: block;
 }
 
@@ -657,23 +657,23 @@ body {
 }
 
 .list-item-name {
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 32px;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .list-badge {
-  font-size: 13px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 5px 11px;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 8px 16px;
   border-radius: 999px;
   flex-shrink: 0;
-  max-width: 150px;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

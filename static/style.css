@@ -514,8 +514,8 @@ body {
 
 .overlay-panel {
   --panel-accent: #38bdf8;
-  width: min(1320px, 100%);
-  height: min(820px, 86vh);
+  width: min(1480px, 94vw);
+  height: min(880px, 90vh);
   display: flex;
   flex-direction: column;
   background:
@@ -523,7 +523,7 @@ body {
     #0d1018;
   border: none;
   border-radius: 28px;
-  padding: 36px 42px;
+  padding: 36px 44px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 36px 96px rgba(0, 0, 0, 0.9);
@@ -576,9 +576,9 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
-  gap: 16px;
-  padding: 20px 14px 24px;
-  margin: 0 -14px;
+  gap: 22px;
+  padding: 24px 18px 28px;
+  margin: 0 -18px;
   scrollbar-width: none;
 }
 
@@ -591,15 +591,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 78px;
-  padding: 16px 20px;
-  border-radius: 18px;
+  gap: 18px;
+  min-height: 96px;
+  padding: 20px 26px;
+  border-radius: 20px;
   background: #151924;
   border: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--text);
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 600;
   outline: 3px solid transparent;
   outline-offset: 2px;
@@ -634,9 +634,9 @@ body {
 }
 
 .list-icon-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -948,19 +948,19 @@ body.is-revealing .tile {
 
 /* IPTV Search Input */
 .iptv-search-wrap {
-  padding: 16px 0 4px;
+  padding: 22px 0 14px;
   flex-shrink: 0;
 }
 
 .iptv-search {
   width: 100%;
-  padding: 15px 22px;
-  border-radius: 16px;
+  padding: 18px 26px;
+  border-radius: 18px;
   border: 2px solid rgba(255, 255, 255, 0.12);
   background: #171b26;
   color: var(--text);
   font-family: inherit;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 500;
   outline: none;
   transition: border-color 140ms ease, background-color 140ms ease;

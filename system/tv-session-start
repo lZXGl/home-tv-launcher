@@ -23,6 +23,7 @@ unclutter -idle 1 -root &
 # Start minimal Openbox window manager + floating vertical Volume OSD
 openbox --config-file "$HOME/tv-launcher/openbox/tv-rc.xml" &
 OB_PID=$!
+picom --backend xrender --no-fading-openclose &
 python3 "$HOME/tv-launcher/scripts/volume-osd.py" &
 
 # Start lightweight Python stdlib TV Launcher backend

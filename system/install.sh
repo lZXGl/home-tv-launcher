@@ -7,7 +7,7 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
 
 echo "[1/4] Installing lightweight X11 & media dependencies..."
 sudo apt-get update -qq
-sudo apt-get install -y -qq openbox unclutter xdotool wmctrl mpv xfce4-terminal python3-gi gir1.2-gtk-3.0
+sudo apt-get install -y -qq openbox picom unclutter xdotool wmctrl mpv xfce4-terminal python3-gi gir1.2-gtk-3.0
 
 echo "[2/4] Installing TV Mode Xsession & session scripts..."
 chmod +x "$REPO_DIR/server.py" "$REPO_DIR"/scripts/*.sh "$REPO_DIR"/scripts/*.py

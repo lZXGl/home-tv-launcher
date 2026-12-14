@@ -15,6 +15,8 @@ pkill -f "jellyfinmediaplayer|jellyfindesktop" 2>/dev/null || true
 pkill -f "youtube-music" 2>/dev/null || true
 pkill -f "VacuumTube|vacuumtube" 2>/dev/null || true
 pkill -x "mpv" 2>/dev/null || true
+sleep 0.1
+pkill -9 -x "mpv" 2>/dev/null || true
 pkill -f "firefox" 2>/dev/null || true
 pkill -x "xfce4-terminal" 2>/dev/null || true
 pkill -f "gnome-terminal-server" 2>/dev/null || true

@@ -156,7 +156,8 @@ def stop_active_app() -> None:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             except Exception:
                 pass
-    # Ensure sandboxed Flatpak/Electron/Firefox children also exit cleanly
+    # Ensure sandboxed Flatpak/Electron/Firefox/mpv children exit completely (zero bg bandwidth)
+    subprocess.run(["pkill", "-x", "mpv"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     subprocess.run(["flatpak", "kill", "org.jellyfin.JellyfinDesktop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
@@ -281,6 +282,17 @@ def build_launch_cmd(app_id: str, target: str | None) -> list[str]:
             "--osd-font-size=44",
             "--keep-open=no",
         ]
+        if target.startswith("http://") or target.startswith("https://"):
+            cmd.extend([
+                "--ytdl=no",
+                "--cache=yes",
+                "--cache-secs=4",
+                "--demuxer-max-bytes=16MiB",
+                "--demuxer-max-back-bytes=4MiB",
+                "--demuxer-lavf-probesize=500000",
+                "--demuxer-lavf-analyzeduration=1",
+                "--network-timeout=8",
+            ])
         if MPV_INPUT_CONF.is_file():
             cmd.append(f"--input-conf={MPV_INPUT_CONF}")
         cmd.append(target)
@@ -403,7 +415,7 @@ def _fetch_m3u_lines(pl: str) -> list[str]:
         return [ln.strip() for ln in f if ln.strip()]
 
 
-def parse_m3u_playlists(req_group: str | None = None) -> dict:
+def parse_m3u_playlists(req_group: str | None = None, req_query: str | None = None) -> dict:
     cfg = load_config()
     playlists = [p for p in cfg.get("iptv_playlists", []) if isinstance(p, str)]
     cache_key = tuple(playlists)
@@ -433,6 +445,19 @@ def parse_m3u_playlists(req_group: str | None = None) -> dict:
                 continue
         _iptv_mem_cache["key"] = cache_key
         _iptv_mem_cache["channels"] = channels
+
+    if req_query:
+        q = req_query.strip().lower()
+        pool = [c for c in channels if c["group"] == req_group] if req_group else channels
+        matched = [c for c in pool if q in c["name"].lower() or q in c["group"].lower()]
+        return {
+            "mode": "channels",
+            "group": req_group,
+            "query": req_query,
+            "channels": matched[:200],
+            "total": len(matched),
+            "playlists": playlists,
+        }
 
     if req_group:
         matched = [c for c in channels if c["group"] == req_group]
@@ -568,7 +593,8 @@ class TVLauncherHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/iptv":
             qs = urllib.parse.parse_qs(parsed.query)
             req_group = qs.get("group", [None])[0]
-            return self._send_json(parse_m3u_playlists(req_group))
+            req_query = qs.get("q", [None])[0]
+            return self._send_json(parse_m3u_playlists(req_group, req_query))
 
         return super().do_GET()
 

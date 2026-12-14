@@ -894,3 +894,32 @@ body.is-revealing .tile {
     opacity 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms),
     transform 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms);
 }
+
+/* IPTV Search Input */
+.iptv-search-wrap {
+  padding: 16px 0 4px;
+  flex-shrink: 0;
+}
+
+.iptv-search {
+  width: 100%;
+  padding: 15px 22px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: #171b26;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.iptv-search::placeholder {
+  color: var(--muted);
+}
+
+.iptv-search:focus {
+  border-color: #ffffff;
+  background: #1e2332;
+}

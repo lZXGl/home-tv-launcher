@@ -57,6 +57,7 @@
     filesBreadcrumbs: document.getElementById('files-breadcrumbs'),
     filesList: document.getElementById('files-list'),
     overlayIptv: document.getElementById('overlay-iptv'),
+    iptvSearch: document.getElementById('iptv-search'),
     iptvList: document.getElementById('iptv-list'),
     overlayKeys: document.getElementById('overlay-keys'),
     keytesterEscHint: document.getElementById('keytester-esc-hint'),
@@ -485,17 +486,33 @@
     }
   }
 
-  // IPTV Overlay (supports Category -> Channel browsing for large playlists)
-  async function openIptvOverlay(group = null) {
+  // IPTV Overlay (supports Category -> Channel browsing + instant search)
+  let iptvSearchTimer = null;
+
+  async function openIptvOverlay(group = null, query = '', keepInputFocus = false) {
     state.mode = 'iptv';
     state.iptv.group = group;
+    state.iptv.query = query;
     dom.overlayIptv.classList.remove('hidden');
+    if (dom.iptvSearch && !keepInputFocus) {
+      dom.iptvSearch.value = query;
+      dom.iptvSearch.blur();
+    }
     const crumbs = dom.overlayIptv.querySelector('.breadcrumbs');
-    if (crumbs) crumbs.textContent = group ? `Live Streams / ${group}` : 'Live Streams';
+    if (crumbs) {
+      if (query) {
+        crumbs.textContent = group ? `Search "${query}" in ${group}` : `Search "${query}"`;
+      } else {
+        crumbs.textContent = group ? `Live Streams / ${group}` : 'Live Streams';
+      }
+    }
     dom.iptvList.innerHTML = '<div class="empty-note">Loading channels…</div>';
 
     try {
-      const qs = group ? `?group=${encodeURIComponent(group)}` : '';
+      const params = new URLSearchParams();
+      if (group) params.set('group', group);
+      if (query) params.set('q', query);
+      const qs = params.toString() ? `?${params.toString()}` : '';
       const data = await apiGet(`/api/iptv${qs}`);
       if (data.mode === 'groups' && Array.isArray(data.groups)) {
         state.iptv.view = 'groups';
@@ -520,6 +537,16 @@
       state.iptv.channels = [];
       dom.iptvList.innerHTML = `<div class="empty-note">Could not load IPTV channels (${escapeHtml(err.message)}).</div>`;
     }
+  }
+
+  if (dom.iptvSearch) {
+    dom.iptvSearch.addEventListener('input', () => {
+      clearTimeout(iptvSearchTimer);
+      const q = dom.iptvSearch.value.trim();
+      iptvSearchTimer = setTimeout(() => {
+        openIptvOverlay(state.iptv.group, q, true);
+      }, 160);
+    });
   }
 
   function renderIptvList() {
@@ -599,6 +626,50 @@
         dom.keytesterEscHint.textContent = 'Press Escape twice to close';
       }
       return;
+    }
+
+    if (state.mode === 'iptv') {
+      const inSearch = dom.iptvSearch && document.activeElement === dom.iptvSearch;
+      if (inSearch) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          dom.iptvSearch.blur();
+          if (state.iptv.channels.length > 0) {
+            state.iptv.index = 0;
+            SFX.move();
+            updateListFocus(dom.iptvList, 0);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          dom.iptvSearch.blur();
+          if (state.iptv.channels.length > 0) {
+            const ch = state.iptv.channels[0];
+            const rows = dom.iptvList.querySelectorAll('.list-item');
+            pulsePress(rows[0]);
+            if (ch.isGroup) openIptvOverlay(ch.name);
+            else launchTarget(ch.name || 'Channel', { id: 'mpv', target: ch.url });
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          SFX.back();
+          if (dom.iptvSearch.value) {
+            dom.iptvSearch.value = '';
+            dom.iptvSearch.blur();
+            openIptvOverlay(state.iptv.group, '');
+          } else {
+            dom.iptvSearch.blur();
+            dom.overlayIptv.classList.add('hidden');
+            state.mode = 'home';
+          }
+        }
+        return;
+      }
+
+      // Start typing any character to immediately search channels
+      if (dom.iptvSearch && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        dom.iptvSearch.focus();
+        return;
+      }
     }
 
     const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace', 'BrowserBack', 'Home'];
@@ -684,11 +755,16 @@
         if (next !== state.iptv.index) SFX.move();
         state.iptv.index = next;
         updateListFocus(dom.iptvList, state.iptv.index);
-      } else if (e.key === 'ArrowUp' && len > 0) {
-        const next = Math.max(0, state.iptv.index - 1);
-        if (next !== state.iptv.index) SFX.move();
-        state.iptv.index = next;
-        updateListFocus(dom.iptvList, state.iptv.index);
+      } else if (e.key === 'ArrowUp') {
+        if (state.iptv.index === 0 && dom.iptvSearch) {
+          SFX.move();
+          dom.iptvSearch.focus();
+        } else if (len > 0) {
+          const next = Math.max(0, state.iptv.index - 1);
+          if (next !== state.iptv.index) SFX.move();
+          state.iptv.index = next;
+          updateListFocus(dom.iptvList, state.iptv.index);
+        }
       } else if (e.key === 'Enter' && len > 0) {
         const rows = dom.iptvList.querySelectorAll('.list-item');
         const ch = state.iptv.channels[state.iptv.index];

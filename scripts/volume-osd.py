@@ -107,8 +107,21 @@ class VolumeOSD(Gtk.Window):
         self.box.pack_start(self.bar, True, True, 0)
         self.box.pack_start(self.icon_img, False, False, 0)
         self.add(self.box)
+        self.box.show_all()
 
         self.hide_source_id = None
+        self._position_window()
+
+    def _position_window(self):
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitor(0)
+        geo = mon.get_geometry()
+        _, nat = self.get_preferred_size()
+        w = max(nat.width, 96)
+        h = max(nat.height, 340)
+        x = geo.x + geo.width - w - 42
+        y = geo.y + (geo.height - h) // 2
+        self.move(x, y)
 
     def show_current_volume(self):
         pct, muted = get_volume()
@@ -130,15 +143,8 @@ class VolumeOSD(Gtk.Window):
 
         self.icon_img.set_pixel_size(34)
         self.bar.set_fraction(max(0.0, min(1.0, pct / 100.0)))
-        self.show_all()
-
-        display = Gdk.Display.get_default()
-        mon = display.get_primary_monitor() or display.get_monitor(0)
-        geo = mon.get_geometry()
-        w, h = self.get_size()
-        x = geo.x + geo.width - w - 42
-        y = geo.y + (geo.height - h) // 2
-        self.move(x, y)
+        self._position_window()
+        self.show()
 
         if self.hide_source_id is not None:
             GLib.source_remove(self.hide_source_id)

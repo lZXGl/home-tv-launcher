@@ -284,6 +284,9 @@ def build_launch_cmd(app_id: str, target: str | None) -> list[str]:
         ]
         if target.startswith("http://") or target.startswith("https://"):
             cmd.extend([
+                "--force-window=immediate",
+                "--osd-level=1",
+                "--osd-playing-msg=Loading stream…",
                 "--ytdl=no",
                 "--cache=yes",
                 "--cache-secs=4",

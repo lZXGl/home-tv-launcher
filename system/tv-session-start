@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -u
+
+export XDG_CURRENT_DESKTOP=Openbox
+export QT_QPA_PLATFORM=xcb
+
+# Keep TV awake while watching
+xset s off -dpms 2>/dev/null || true
+xset s noblank 2>/dev/null || true
+
+# Set 1080p 60Hz on primary HDMI output if available, fallback to auto
+HDMI_OUT=$(xrandr --query 2>/dev/null | awk '/ connected/ && /HDMI/ {print $1; exit}')
+if [ -n "${HDMI_OUT:-}" ]; then
+  xrandr --output "$HDMI_OUT" --mode 1920x1080 --rate 60 2>/dev/null || xrandr --auto 2>/dev/null || true
+else
+  xrandr --auto 2>/dev/null || true
+fi
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY 2>/dev/null || true
+
+# Auto-hide mouse cursor after 1s of inactivity
+unclutter -idle 1 -root &
+
+# Start minimal Openbox window manager + floating vertical Volume OSD
+openbox --config-file "$HOME/tv-launcher/openbox/tv-rc.xml" &
+OB_PID=$!
+python3 "$HOME/tv-launcher/scripts/volume-osd.py" &
+
+# Start lightweight Python stdlib TV Launcher backend
+python3 "$HOME/tv-launcher/server.py" &
+SRV_PID=$!
+
+for _ in $(seq 1 50); do
+  if curl -sf http://127.0.0.1:8765/api/config >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.1
+done
+
+CHROMIUM_BIN=$(command -v chromium || command -v chromium-browser || command -v google-chrome || echo "/snap/bin/chromium")
+mkdir -p "$HOME/tv-launcher/profiles/chromium-home"
+
+# Guarantee HOME TV window receives X11 keyboard focus on boot
+(
+  for _ in $(seq 1 60); do
+    WID=$(wmctrl -lx 2>/dev/null | awk 'tolower($0) ~ /home tv|127\.0\.0\.1:8765/ {print $1; exit}')
+    if [ -n "${WID:-}" ]; then
+      wmctrl -i -a "$WID" 2>/dev/null || true
+      xdotool windowactivate --sync "$WID" 2>/dev/null || true
+      xdotool windowfocus "$WID" 2>/dev/null || true
+      xdotool mousemove 8 8 click 1 2>/dev/null || true
+      sleep 1.5
+      wmctrl -i -a "$WID" 2>/dev/null || true
+      xdotool windowfocus "$WID" 2>/dev/null || true
+      break
+    fi
+    sleep 0.2
+  done
+) &
+
+while kill -0 "$OB_PID" 2>/dev/null; do
+  "$CHROMIUM_BIN" \
+    --user-data-dir="$HOME/tv-launcher/profiles/chromium-home" \
+    --kiosk \
+    --no-first-run \
+    --disable-infobars \
+    --disable-session-crashed-bubble \
+    --disable-features=TranslateUI \
+    --disable-extensions \
+    --disable-background-networking \
+    --disable-sync \
+    --autoplay-policy=no-user-gesture-required \
+    --app=http://127.0.0.1:8765 || true
+  sleep 1
+done
+
+kill "$SRV_PID" 2>/dev/null || true

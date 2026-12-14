@@ -1,0 +1,50 @@
+{
+  "title": "HOME TV",
+  "jellyfin_url": "http://localhost:8096",
+  "apps": [
+    {
+      "id": "jellyfin",
+      "name": "Jellyfin",
+      "subtitle": "Movies, Shows & Music (TV Mode)",
+      "accent": "#7c5cff",
+      "icon": "jellyfin"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube TV",
+      "subtitle": "Ad-Free Leanback Interface",
+      "accent": "#ff2e4c",
+      "icon": "youtube"
+    },
+    {
+      "id": "ytmusic",
+      "name": "YouTube Music",
+      "subtitle": "Installed Desktop App",
+      "accent": "#ff6b35",
+      "icon": "music"
+    }
+  ],
+  "shortcuts": [
+    {
+      "id": "firefox",
+      "name": "Browser",
+      "subtitle": "Firefox Web Browser (200%)",
+      "accent": "#ff7139",
+      "icon": "firefox"
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "subtitle": "Fullscreen Shell (200%)",
+      "accent": "#94a3b8",
+      "icon": "terminal"
+    }
+  ],
+  "media_dirs": [
+    "~/Videos",
+    "~/Music",
+    "~/Downloads",
+    "~"
+  ],
+  "iptv_playlists": []
+}

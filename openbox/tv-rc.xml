@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc" xmlns:xi="http://www.w3.org/2001/XInclude">
+  <resistance>
+    <strength>10</strength>
+    <screen_edge_strength>20</screen_edge_strength>
+  </resistance>
+  <focus>
+    <focusNew>yes</focusNew>
+    <followMouse>no</followMouse>
+    <focusLast>yes</focusLast>
+    <underMouse>no</underMouse>
+    <focusDelay>0</focusDelay>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+  <placement>
+    <policy>Smart</policy>
+    <center>yes</center>
+    <monitor>Primary</monitor>
+    <primaryMonitor>1</primaryMonitor>
+  </placement>
+  <theme>
+    <name>Clearlooks</name>
+    <titleLayout>NLIMC</titleLayout>
+    <keepBorder>no</keepBorder>
+    <animateIconify>no</animateIconify>
+  </theme>
+  <desktops>
+    <number>1</number>
+    <firstdesk>1</firstdesk>
+    <names>
+      <name>TV</name>
+    </names>
+    <popupTime>0</popupTime>
+  </desktops>
+  <resize>
+    <drawContents>yes</drawContents>
+    <popupShow>Never</popupShow>
+  </resize>
+  <margins>
+    <top>0</top>
+    <bottom>0</bottom>
+    <left>0</left>
+    <right>0</right>
+  </margins>
+  <keyboard>
+    <chainQuitKey>C-g</chainQuitKey>
+
+    <!-- Global Home Remote Keys: Close active media app and return to TV Launcher -->
+    <keybind key="XF86HomePage">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/go-home.sh"</command>
+      </action>
+    </keybind>
+    <keybind key="W-h">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/go-home.sh"</command>
+      </action>
+    </keybind>
+    <keybind key="F12">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/go-home.sh"</command>
+      </action>
+    </keybind>
+    <keybind key="C-A-h">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/go-home.sh"</command>
+      </action>
+    </keybind>
+
+    <!-- Close current media app -->
+    <keybind key="A-F4">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/go-home.sh"</command>
+      </action>
+    </keybind>
+
+    <!-- Hardware Volume Keys via PipeWire wpctl + floating vertical OSD -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/volume-step.sh up"</command>
+      </action>
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/volume-step.sh down"</command>
+      </action>
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute">
+        <command>sh -c "$HOME/tv-launcher/scripts/volume-step.sh mute"</command>
+      </action>
+    </keybind>
+  </keyboard>
+  <mouse>
+    <dragThreshold>1</dragThreshold>
+    <doubleClickTime>500</doubleClickTime>
+    <screenEdgeWarpTime>0</screenEdgeWarpTime>
+  </mouse>
+  <applications>
+    <!-- Force all TV apps to open undecorated and fullscreen -->
+    <application class="*">
+      <decor>no</decor>
+      <maximized>yes</maximized>
+      <fullscreen>yes</fullscreen>
+      <focus>yes</focus>
+    </application>
+  </applications>
+</openbox_config>

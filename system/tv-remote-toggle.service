@@ -1,0 +1,12 @@
+[Unit]
+Description=TV Mode <-> Headless Terminal Mode Remote Toggle
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/tv-remote-toggle.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

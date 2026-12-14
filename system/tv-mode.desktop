@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=TV Mode (Lightweight)
+Comment=10-foot D-pad Android TV style session (Openbox + HOME TV Launcher)
+Exec=/usr/local/bin/tv-session-start
+Type=Application

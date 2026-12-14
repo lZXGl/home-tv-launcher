@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Cleanly switches GDM autologin session between lightweight tv-mode and GNOME (ubuntu-xorg)
+# without ever running both GUIs at once.
+set -euo pipefail
+
+TARGET="${1:-}"
+NO_RESTART="${2:-}"
+TARGET_USER="${TV_USER:-${SUDO_USER:-$(awk -F= '/^AutomaticLogin=/{print $2; exit}' /etc/gdm3/custom.conf 2>/dev/null || id -un)}}"
+ACCT_FILE="/var/lib/AccountsService/users/${TARGET_USER}"
+
+case "$TARGET" in
+  tv)
+    SESSION_NAME="tv-mode"
+    ;;
+  desktop)
+    SESSION_NAME="ubuntu-xorg"
+    ;;
+  *)
+    echo "Usage: $0 {tv|desktop} [--no-restart]" >&2
+    exit 1
+    ;;
+esac
+
+if [ -f "$ACCT_FILE" ]; then
+  if grep -q '^Session=' "$ACCT_FILE"; then
+    sed -i "s/^Session=.*/Session=${SESSION_NAME}/" "$ACCT_FILE"
+  else
+    sed -i "/^\[User\]/a Session=${SESSION_NAME}" "$ACCT_FILE"
+  fi
+  if grep -q '^XSession=' "$ACCT_FILE"; then
+    sed -i "s/^XSession=.*/XSession=${SESSION_NAME}/" "$ACCT_FILE"
+  else
+    sed -i "/^\[User\]/a XSession=${SESSION_NAME}" "$ACCT_FILE"
+  fi
+else
+  cat > "$ACCT_FILE" <<ACCTEOF
+[User]
+Session=${SESSION_NAME}
+XSession=${SESSION_NAME}
+SystemAccount=false
+ACCTEOF
+fi
+
+systemctl restart accounts-daemon.service 2>/dev/null || true
+
+if [ "$NO_RESTART" != "--no-restart" ]; then
+  systemctl restart gdm.service
+fi

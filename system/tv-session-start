@@ -11,7 +11,7 @@ xset s noblank 2>/dev/null || true
 # Set 1080p 60Hz on primary HDMI output if available, fallback to auto
 HDMI_OUT=$(xrandr --query 2>/dev/null | awk '/ connected/ && /HDMI/ {print $1; exit}')
 if [ -n "${HDMI_OUT:-}" ]; then
-  xrandr --output "$HDMI_OUT" --mode 1920x1080 --rate 60 2>/dev/null || xrandr --auto 2>/dev/null || true
+  xrandr --output "$HDMI_OUT" --mode 1920x1080 --rate 60 --set TearFree on 2>/dev/null || xrandr --auto 2>/dev/null || true
 else
   xrandr --auto 2>/dev/null || true
 fi
@@ -23,7 +23,7 @@ unclutter -idle 1 -root &
 # Start minimal Openbox window manager + floating vertical Volume OSD
 openbox --config-file "$HOME/tv-launcher/openbox/tv-rc.xml" &
 OB_PID=$!
-picom --backend xrender --fading --fade-in-step=0.08 --fade-out-step=0.08 --fade-delta=6 &
+picom --backend xrender --vsync --fading --fade-in-step=0.08 --fade-out-step=0.08 --fade-delta=6 &
 python3 "$HOME/tv-launcher/scripts/volume-osd.py" &
 
 # Start lightweight Python stdlib TV Launcher backend
